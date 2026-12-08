@@ -1,0 +1,88 @@
+### CREATE SHARK
+POST http://localhost:3000/sharks
+Content-Type: application/json
+
+{
+    "name": "Great White Shark",
+    "image": "https://example.com/great-white.jpg",
+    "size": 600,
+    "habitat": "Temperate ocean",
+    "food": "Fish and seals",
+    "uniqueFact": "Can detect tiny electrical signals",
+    "isFavorite": true
+}
+
+### CREATE ANOTHER SHARK
+POST http://localhost:3000/sharks
+Content-Type: application/json
+
+{
+    "name": "Tiger Shark",
+    "image": "https://example.com/tiger.jpg",
+    "size": 500,
+    "habitat": "Tropical ocean",
+    "food": "Fish",
+    "uniqueFact": "Has distinctive dark stripes",
+    "isFavorite": false
+}
+
+### GET ALL SHARKS
+GET http://localhost:3000/sharks
+
+### GET SHARK STATS (Query lanjutan: count, aggregate, groupBy)
+GET http://localhost:3000/sharks/stats
+
+### FILTER SHARKS (Query lanjutan: where)
+GET http://localhost:3000/sharks/filter?habitat=ocean&isFavorite=true&minSize=400
+
+### SEARCH SHARKS
+GET http://localhost:3000/sharks/filter?search=white
+
+### GET SHARK BY ID
+GET http://localhost:3000/sharks/1
+
+### UPDATE SHARK
+PATCH http://localhost:3000/sharks/1
+Content-Type: application/json
+
+{
+    "size": 650,
+    "isFavorite": false
+}
+
+### DELETE SHARK
+DELETE http://localhost:3000/sharks/2
+
+### VERIFY DELETE
+GET http://localhost:3000/sharks
+
+### TEST NOT FOUND
+GET http://localhost:3000/sharks/999
+
+### TEST CONFLICT (kirim lagi data dengan nama yang sama)
+POST http://localhost:3000/sharks
+Content-Type: application/json
+
+{
+    "name": "Great White Shark",
+    "image": "https://example.com/great-white.jpg",
+    "size": 600,
+    "habitat": "Temperate ocean",
+    "food": "Fish and seals",
+    "uniqueFact": "Can detect tiny electrical signals",
+    "isFavorite": true
+}
+
+### TEST VALIDATION
+POST http://localhost:3000/sharks
+Content-Type: application/json
+
+{
+    "name": "A",
+    "image": "bukan-url",
+    "size": -5,
+    "habitat": "Ocean",
+    "food": "Fish",
+    "uniqueFact": "Hi",
+    "isFavorite": "yes"
+}

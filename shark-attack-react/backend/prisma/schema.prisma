@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Shark {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  image      String
+  size       Float
+  habitat    String
+  food       String
+  uniqueFact String
+  isFavorite Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("sharks")
+}
