@@ -12,7 +12,7 @@ export class CreateSharkDto {
     @MinLength(2)
     name: string;
 
-    @IsUrl()
+    @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
     image: string;
 
     @IsNumber()

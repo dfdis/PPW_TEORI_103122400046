@@ -1,10 +1,21 @@
-
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
 import SharkCard from './components/SharkCard'
 import QuizCard from './components/QuizCard'
 import Collection from './components/Collection'
 import Footer from './components/Footer'
+import thresherSharkImg from './assets/thresher-shark.jpg'
+import {
+  clearStoredToken,
+  createShark,
+  deleteSharkById,
+  fetchProfile,
+  fetchSharkStats,
+  filterSharks,
+  getStoredToken,
+  setStoredToken,
+  updateShark,
+} from './api'
 import './App.css'
 
 const sharks = [
@@ -16,6 +27,10 @@ const sharks = [
       'A powerful ocean predator known for its size and incredible senses.',
     image:
       'https://images.unsplash.com/photo-1560275619-4662e36fa65c?w=600',
+    habitat: 'Temperate coastal ocean',
+    size: 600,
+    food: 'Fish, seals, and sea lions',
+    uniqueFact: 'Can detect tiny electrical signals from prey using ampullae of Lorenzini.',
   },
   {
     id: 2,
@@ -25,132 +40,235 @@ const sharks = [
       'The largest fish in the ocean, known for its gentle nature.',
     image:
       'https://images.unsplash.com/photo-1568430462989-44163eb1752f?w=600',
+    habitat: 'Warm tropical ocean',
+    size: 1200,
+    food: 'Plankton and small schooling fish',
+    uniqueFact: 'Each whale shark has a unique spot pattern like a human fingerprint.',
   },
   {
     id: 3,
-    name: 'Hammerhead Shark',
-    scientificName: 'Sphyrna mokarran',
+    name: 'Thresher Shark',
+    scientificName: 'Alopias vulpinus',
     description:
-      'Recognizable by its unique hammer-shaped head.',
-    image:
-      'https://images.unsplash.com/photo-1568454537842-d933259bb258?w=600',
+      'Recognizable by its exceptionally long, whip-like tail, which can be nearly as long as its body.',
+    image: thresherSharkImg,
+    habitat:
+      'Tropical and temperate waters, usually in offshore and open ocean environments.',
+    size: 600,
+    food: 'Small schooling fish, squid, and crustaceans.',
+    uniqueFact:
+      'Uses its extraordinarily long tail to stun and herd schools of fish before catching them.',
   },
 ]
 
 function App() {
+  const [user, setUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authNotice, setAuthNotice] = useState('')
   const [mySharks, setMySharks] = useState([])
+  const [stats, setStats] = useState(null)
+  const [feedback, setFeedback] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [favoriteFilter, setFavoriteFilter] = useState('')
 
-  // READ: mengambil data dari backend
-  useEffect(() => {
-    fetch('http://localhost:3000/sharks')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Gagal mengambil data hiu')
-        }
-        return response.json()
-      })
-      .then((data) => setMySharks(data))
-      .catch((error) => console.error('Error:', error))
+  const handleUnauthorized = useCallback((message) => {
+    clearStoredToken()
+    setUser(null)
+    setMySharks([])
+    setStats(null)
+    setFeedback(null)
+    setAuthNotice(
+      message || 'Sesi berakhir atau token tidak valid. Silakan login kembali.'
+    )
   }, [])
 
-  // CREATE: menambahkan hiu
-  async function addShark(name) {
+  const loadProtectedData = useCallback(
+    async (search = '', isFavorite = '') => {
+      const [sharksData, statsData] = await Promise.all([
+        filterSharks({ search, isFavorite }),
+        fetchSharkStats(),
+      ])
+      setMySharks(sharksData)
+      setStats(statsData)
+    },
+    []
+  )
+
+  useEffect(() => {
+    async function restoreSession() {
+      const token = getStoredToken()
+      if (!token) {
+        setAuthLoading(false)
+        return
+      }
+
+      try {
+        const profile = await fetchProfile()
+        setUser(profile)
+        await loadProtectedData('', '')
+      } catch (error) {
+        if (error.status === 401) {
+          handleUnauthorized(
+            'Sesi JWT telah kedaluwarsa. Silakan login kembali.'
+          )
+        } else {
+          setAuthNotice(error.message)
+        }
+      } finally {
+        setAuthLoading(false)
+      }
+    }
+
+    restoreSession()
+  }, [handleUnauthorized, loadProtectedData])
+
+  useEffect(() => {
+    if (!user) return
+
+    const timer = setTimeout(async () => {
+      try {
+        const filtered = await filterSharks({
+          search: searchQuery,
+          isFavorite: favoriteFilter,
+        })
+        setMySharks(filtered)
+      } catch (error) {
+        if (error.status === 401) {
+          handleUnauthorized()
+        } else {
+          setFeedback({ type: 'error', message: error.message })
+        }
+      }
+    }, 200)
+
+    return () => clearTimeout(timer)
+  }, [user, searchQuery, favoriteFilter, handleUnauthorized])
+
+  async function handleLoginSuccess(accessToken, loggedInUser) {
+    setStoredToken(accessToken)
+    setUser(loggedInUser)
+    setAuthNotice('')
+    setSearchQuery('')
+    setFavoriteFilter('')
+    setFeedback({ type: 'success', message: 'Login berhasil!' })
+
+    try {
+      await loadProtectedData('', '')
+    } catch (error) {
+      if (error.status === 401) {
+        handleUnauthorized()
+      } else {
+        setFeedback({ type: 'error', message: error.message })
+      }
+    }
+  }
+
+  function handleLogout() {
+    clearStoredToken()
+    setUser(null)
+    setMySharks([])
+    setStats(null)
+    setFeedback(null)
+    setSearchQuery('')
+    setFavoriteFilter('')
+    setAuthNotice('Kamu berhasil logout.')
+  }
+
+  async function addShark(input) {
+    const validImageUrl =
+      typeof input.image === 'string' &&
+      /^https?:\/\/[^/]+\.[^/]+/i.test(input.image)
+        ? input.image
+        : 'https://example.com/shark.jpg'
+
     const newShark = {
-      name,
-      image: 'https://example.com/shark.jpg',
-      size: 500,
-      habitat: 'Ocean',
-      food: 'Fish',
-      uniqueFact: 'A fascinating ocean predator',
-      isFavorite: false,
+      name: input.name,
+      image: validImageUrl,
+      size: input.size || 500,
+      habitat: input.habitat || 'Ocean',
+      food: input.food || 'Fish',
+      uniqueFact: input.uniqueFact || 'A fascinating ocean predator',
+      isFavorite: Boolean(input.isFavorite),
     }
 
     try {
-      const response = await fetch('http://localhost:3000/sharks', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(newShark),
+      const savedShark = await createShark(newShark)
+      await loadProtectedData(searchQuery, favoriteFilter)
+      setFeedback({
+        type: 'success',
+        message: `"${savedShark.name}" berhasil ditambahkan.`,
       })
-
-      if (!response.ok) {
-        throw new Error('Gagal menambahkan hiu')
-      }
-
-      const savedShark = await response.json()
-      setMySharks((current) => [...current, savedShark])
+      return true
     } catch (error) {
-      console.error('Error:', error)
-      alert('Gagal menambahkan hiu!')
+      if (error.status === 401) {
+        handleUnauthorized()
+        return false
+      }
+      setFeedback({ type: 'error', message: error.message })
+      return false
     }
   }
 
-  // UPDATE: mengubah nama hiu
-  async function editShark(id, newName) {
-    try {
-      const response = await fetch(`http://localhost:3000/sharks/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ name: newName }),
-      })
+  async function handleQuickAddFromExplore(sharkPayload) {
+    const collectionEl = document.getElementById('collection')
 
-      if (!response.ok) {
-        throw new Error('Gagal mengubah data hiu')
-      }
-
-      const updatedShark = await response.json()
-
-      setMySharks((current) =>
-        current.map((shark) =>
-          shark.id === id ? updatedShark : shark
-        )
+    if (!user) {
+      setAuthNotice(
+        `Login terlebih dahulu untuk menyimpan "${sharkPayload.name}" ke koleksi pribadi.`
       )
+      collectionEl?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+
+    await addShark(sharkPayload)
+    collectionEl?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  async function editShark(id, payload) {
+    try {
+      const updatedShark = await updateShark(id, payload)
+      await loadProtectedData(searchQuery, favoriteFilter)
+      setFeedback({
+        type: 'success',
+        message: `"${updatedShark.name}" berhasil diperbarui.`,
+      })
+      return true
     } catch (error) {
-      console.error('Error:', error)
-      alert('Gagal mengubah data hiu!')
+      if (error.status === 401) {
+        handleUnauthorized()
+        return false
+      }
+      setFeedback({ type: 'error', message: error.message })
+      return false
     }
   }
 
-  // DELETE: menghapus hiu
   async function deleteShark(id) {
-    const confirmed = window.confirm(
-      'Yakin ingin menghapus hiu ini?'
-    )
-
-    if (!confirmed) return
-
     try {
-      const response = await fetch(`http://localhost:3000/sharks/${id}`, {
-        method: 'DELETE',
+      await deleteSharkById(id)
+      await loadProtectedData(searchQuery, favoriteFilter)
+      setFeedback({
+        type: 'success',
+        message: 'Data hiu berhasil dihapus.',
       })
-
-      if (!response.ok) {
-        throw new Error('Gagal menghapus data hiu')
-      }
-
-      setMySharks((current) =>
-        current.filter((shark) => shark.id !== id)
-      )
     } catch (error) {
-      console.error('Error:', error)
-      alert('Gagal menghapus hiu!')
+      if (error.status === 401) {
+        handleUnauthorized()
+        return
+      }
+      setFeedback({ type: 'error', message: error.message })
     }
   }
 
   return (
     <div className="app">
-      <Navbar />
+      <Navbar user={user} onLogout={handleLogout} />
 
       <main className="main-content">
         <section id="home" className="page-content">
           <p>WELCOME TO THE OCEAN</p>
           <h1>SHARK ATTACK!</h1>
-          <p>
-            Discover the ocean's most fascinating predators.
-          </p>
+          <p>Discover the ocean&apos;s most fascinating predators.</p>
         </section>
 
         <section id="explore" className="page-content">
@@ -165,6 +283,12 @@ function App() {
                 scientificName={shark.scientificName}
                 description={shark.description}
                 image={shark.image}
+                habitat={shark.habitat}
+                size={shark.size}
+                food={shark.food}
+                uniqueFact={shark.uniqueFact}
+                isLoggedIn={Boolean(user)}
+                onQuickAdd={handleQuickAddFromExplore}
               />
             ))}
           </div>
@@ -174,14 +298,22 @@ function App() {
           <p>TEST YOUR KNOWLEDGE</p>
           <h2>Myth or Fact?</h2>
 
-          <QuizCard
-            category="SHARK MYTHS"
-            question="Sharks can detect tiny amounts of blood in the water."
-          />
+          <QuizCard />
         </section>
 
         <Collection
+          user={user}
+          authLoading={authLoading}
+          authNotice={authNotice}
           sharks={mySharks}
+          stats={stats}
+          feedback={feedback}
+          searchQuery={searchQuery}
+          favoriteFilter={favoriteFilter}
+          onSearchChange={setSearchQuery}
+          onFavoriteFilterChange={setFavoriteFilter}
+          onLoginSuccess={handleLoginSuccess}
+          onLogout={handleLogout}
           onAdd={addShark}
           onEdit={editShark}
           onDelete={deleteShark}

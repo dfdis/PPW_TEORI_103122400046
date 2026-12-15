@@ -1,4 +1,3 @@
-
 import {
   Controller,
   Get,
@@ -7,17 +6,18 @@ import {
   Patch,
   Param,
   Delete,
+  UseGuards,
 } from '@nestjs/common';
 
 import { SharksService } from './sharks.service';
 import { CreateSharkDto } from './dto/create-shark.dto';
 import { UpdateSharkDto } from './dto/update-shark.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('sharks')
+@UseGuards(JwtAuthGuard)
 export class SharksController {
-  constructor(
-    private readonly sharksService: SharksService,
-  ) {}
+  constructor(private readonly sharksService: SharksService) {}
 
   // CREATE
   @Post()
@@ -39,14 +39,8 @@ export class SharksController {
 
   // UPDATE
   @Patch(':id')
-  update(
-    @Param('id') id: string,
-    @Body() updateSharkDto: UpdateSharkDto,
-  ) {
-    return this.sharksService.update(
-      Number(id),
-      updateSharkDto,
-    );
+  update(@Param('id') id: string, @Body() updateSharkDto: UpdateSharkDto) {
+    return this.sharksService.update(Number(id), updateSharkDto);
   }
 
   // DELETE

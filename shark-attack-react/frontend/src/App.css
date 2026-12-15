@@ -1,13 +1,15 @@
 /* sidebar navigasi */
 .sidebar {
   width: 240px;
-  min-height: 100vh;
+  height: 100vh;
+  overflow-y: auto;
   padding: 32px 20px;
   background: #091525;
   border-right: 1px solid #1e293b;
   position: fixed;
   top: 0;
   left: 0;
+  z-index: 10;
 }
 
 .brand {
@@ -78,7 +80,9 @@
 @media (max-width: 768px) {
   .sidebar {
     width: 100%;
+    height: auto;
     min-height: auto;
+    overflow-y: visible;
     position: relative;
     padding: 20px 16px;
     border-right: none;
@@ -376,4 +380,498 @@
 
 .collection-item form input:focus {
   border-color: #67e8f9;
+}
+
+/* Sidebar Auth Widget */
+.sidebar-auth {
+  margin-top: 32px;
+  padding: 14px;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  background: #0b1727;
+}
+
+.sidebar-user-label {
+  margin: 0 0 6px;
+  color: #67e8f9;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.sidebar-user-name {
+  margin: 0 0 2px;
+  color: #f1f5f9;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sidebar-user-email {
+  margin: 0 0 12px;
+  color: #94a3b8;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.sidebar-logout-btn,
+.sidebar-login-link {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.sidebar-logout-btn {
+  border: 1px solid #f87171;
+  background: transparent;
+  color: #f87171;
+}
+
+.sidebar-logout-btn:hover {
+  background: #f87171;
+  color: #091525;
+}
+
+.sidebar-login-link {
+  border: 1px solid #67e8f9;
+  background: #12304a;
+  color: #67e8f9;
+}
+
+.sidebar-login-link:hover {
+  background: #67e8f9;
+  color: #091525;
+}
+
+/* Auth Card */
+.auth-card {
+  max-width: 480px;
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+  background: #0b1727;
+}
+
+.auth-badge {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 4px 10px;
+  border: 1px solid #164e63;
+  border-radius: 999px;
+  background: #0e2a42;
+  color: #67e8f9;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.auth-card h3 {
+  margin: 0 0 8px;
+  color: #f1f5f9;
+  font-size: 22px;
+}
+
+.auth-subtitle {
+  margin: 0 0 20px;
+  font-size: 13px;
+}
+
+.auth-subtitle code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #102238;
+  color: #67e8f9;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #091525;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.auth-tab.active,
+.auth-tab:hover {
+  border-color: #67e8f9;
+  background: #12304a;
+  color: #67e8f9;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.auth-field input {
+  padding: 11px 13px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #091525;
+  color: #f1f5f9;
+  outline: none;
+}
+
+.auth-field input:focus {
+  border-color: #67e8f9;
+}
+
+.auth-submit {
+  margin-top: 6px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #67e8f9;
+  color: #050d18;
+  font-size: 13px;
+  font-weight: 800;
+  transition: opacity 0.2s ease;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Feedback Banner */
+.feedback-banner {
+  max-width: 700px;
+  margin: 14px 0;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.feedback-banner.error {
+  border: 1px solid #7f1d1d;
+  background: rgba(127, 29, 29, 0.28);
+  color: #fca5a5;
+}
+
+.feedback-banner.success {
+  border: 1px solid #14532d;
+  background: rgba(20, 83, 45, 0.28);
+  color: #86efac;
+}
+
+.feedback-banner.info {
+  border: 1px solid #164e63;
+  background: rgba(22, 78, 99, 0.28);
+  color: #a5f3fc;
+}
+
+/* Session Bar & Stats */
+.session-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 700px;
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  background: #0b1727;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.session-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.session-logout-btn {
+  padding: 6px 14px;
+  border: 1px solid #f87171;
+  border-radius: 6px;
+  background: transparent;
+  color: #f87171;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.session-logout-btn:hover {
+  background: #f87171;
+  color: #091525;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 700px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  padding: 14px 16px;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  background: #0b1727;
+}
+
+.stat-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  color: #67e8f9;
+  font-size: 20px;
+}
+
+/* Enhanced Collection Form & Cards */
+.collection-form {
+  flex-wrap: wrap;
+  max-width: 700px;
+}
+
+.favorite-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.collection-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.favorite-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #12304a;
+  color: #67e8f9;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.edit-form-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .sidebar-auth {
+    margin-top: 14px;
+  }
+
+  .stats-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Interactive Quiz Enhancements */
+.quiz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.quiz-header .quiz-category {
+  margin: 0;
+}
+
+.quiz-progress {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.quiz-options button:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.quiz-options button.correct {
+  border-color: #4ade80;
+  background: rgba(20, 83, 45, 0.5);
+  color: #86efac;
+}
+
+.quiz-options button.wrong {
+  border-color: #f87171;
+  background: rgba(127, 29, 29, 0.5);
+  color: #fca5a5;
+}
+
+.quiz-feedback {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.quiz-feedback.correct {
+  border: 1px solid #14532d;
+  background: rgba(20, 83, 45, 0.28);
+  color: #86efac;
+}
+
+.quiz-feedback.wrong {
+  border: 1px solid #7f1d1d;
+  background: rgba(127, 29, 29, 0.28);
+  color: #fca5a5;
+}
+
+.quiz-feedback p,
+.quiz-explanation {
+  margin: 8px 0 14px;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.quiz-next-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #67e8f9;
+  color: #050d18;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Interactive SharkCard Enhancements */
+.shark-card {
+  cursor: pointer;
+}
+
+.shark-card-details {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #1e293b;
+}
+
+.shark-card-details p {
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.shark-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.shark-card-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.shark-card-btn.secondary {
+  border: 1px solid #334155;
+  background: #102238;
+  color: #cbd5e1;
+}
+
+.shark-card-btn.secondary:hover {
+  border-color: #67e8f9;
+  color: #67e8f9;
+}
+
+.shark-card-btn.primary {
+  border: 1px solid #67e8f9;
+  background: #12304a;
+  color: #67e8f9;
+}
+
+.shark-card-btn.primary:hover {
+  background: #67e8f9;
+  color: #050d18;
+}
+
+.shark-card-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Collection Filter Bar & Inline Delete Confirmation */
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 700px;
+  margin: 0 0 20px;
+}
+
+.filter-bar input,
+.filter-bar select {
+  padding: 10px 12px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #0b1727;
+  color: #f1f5f9;
+  outline: none;
+}
+
+.filter-bar input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.filter-bar input:focus,
+.filter-bar select:focus {
+  border-color: #67e8f9;
+}
+
+.delete-confirm-bar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #1e293b;
+}
+
+.delete-confirm-bar span {
+  display: block;
+  color: #fca5a5;
+  font-size: 12px;
+  font-weight: 700;
 }

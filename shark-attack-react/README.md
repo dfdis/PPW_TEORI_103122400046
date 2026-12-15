@@ -1,6 +1,6 @@
 # Shark Attack 🦈
 
-Aplikasi web fullstack bertema kelautan untuk mengenal berbagai spesies hiu, mengikuti kuis mitos/fakta, serta mengelola koleksi hiu pribadi secara permanen. Project ini dikembangkan secara bertahap untuk memenuhi tugas mata kuliah **Pengembangan dan Pemrograman Web (PPW)** dari HTML, CSS, JavaScript, React, NestJS REST API, hingga integrasi basis data **PostgreSQL + Prisma ORM**.
+Aplikasi web fullstack bertema kelautan untuk mengenal berbagai spesies hiu, mengikuti kuis mitos/fakta, serta mengelola koleksi hiu pribadi secara aman dan permanen. Project ini dikembangkan secara bertahap untuk memenuhi tugas mata kuliah **Pengembangan dan Pemrograman Web (PPW)** dari HTML, CSS, JavaScript, React, NestJS REST API, integrasi basis data **PostgreSQL + Prisma ORM**, hingga **JWT Authentication & Keamanan Dasar**.
 
 ## Teknologi yang Digunakan
 
@@ -14,21 +14,42 @@ Aplikasi web fullstack bertema kelautan untuk mengenal berbagai spesies hiu, men
 - TypeScript
 - PostgreSQL 19
 - Prisma ORM (`@prisma/client`)
+- `bcrypt` (password hashing)
+- `@nestjs/jwt` (penerbitan & verifikasi JWT)
+- `helmet` (HTTP security headers)
+- `@nestjs/throttler` (rate limiting)
 - `class-validator` & `class-transformer`
 
 ## Fitur Aplikasi
 
-- Menampilkan katalog informasi berbagai spesies hiu.
-- Kuis interaktif *Myth or Fact?*.
-- Mengelola koleksi hiu pribadi (**CRUD**):
-  - **Create**: Menambahkan data hiu baru dan menyimpannya permanen ke PostgreSQL.
+- **Autentikasi JWT & Keamanan Dasar**:
+  - **Registrasi (`POST /auth/register`)**: Password di-hash menggunakan `bcrypt` (10 salt rounds) sebelum disimpan ke PostgreSQL (bukan plaintext) dan tidak pernah dikembalikan pada response API.
+  - **Login (`POST /auth/login`)**: Verifikasi hash password dengan `bcrypt.compare` dan menerbitkan **JWT (`access_token`)** saat berhasil.
+  - **Proteksi Endpoint Privat (`JwtAuthGuard`)**: Seluruh endpoint `/sharks` dan `/auth/profile` mewajibkan header `Authorization: Bearer <token>`. Request tanpa token atau dengan token tidak valid/kedaluwarsa otomatis ditolak dengan status **`401 Unauthorized`**.
+  - **Security Headers (`helmet`)**: Menambahkan header keamanan standar (`X-Content-Type-Options`, `Content-Security-Policy`, `X-Frame-Options`, menyembunyikan `X-Powered-By`, dll.).
+  - **Rate Limiting (`@nestjs/throttler`)**: Membatasi request pada `/auth/login` dan `/auth/register` maksimal **5 request per menit per IP** (mengembalikan `429 Too Many Requests` jika melebihi batas) serta batas global 60 request/menit.
+- **Katalog & Kuis Publik**: Menampilkan spesies hiu dan kuis interaktif *Myth or Fact?*.
+- **Koleksi Hiu Pribadi (CRUD Privat — Wajib Login)**:
+  - **Create**: Menambahkan data hiu baru ke PostgreSQL.
   - **Read**: Menampilkan seluruh daftar hiu dan detail hiu berdasarkan ID.
   - **Update**: Mengubah data hiu yang tersimpan di database.
   - **Delete**: Menghapus data hiu dari database.
-- **Query Lanjutan Prisma**:
+- **Query Lanjutan Prisma (Privat)**:
   - Statistik koleksi (`count`, `aggregate` ukuran min/max/rata-rata, dan `groupBy` habitat).
   - Filter & pencarian (`where` berdasarkan `habitat`, `isFavorite`, `minSize`, dan `search`).
-- Validasi input menggunakan DTO (`ValidationPipe`) dan penanganan error HTTP (`400`, `404`, `409`).
+- Validasi input menggunakan DTO (`ValidationPipe` dengan `whitelist: true` dan `forbidNonWhitelisted: true`) serta penanganan error HTTP (`400`, `401`, `404`, `409`, `429`).
+
+## Mitigasi Ancaman Keamanan Web
+
+### 1. Mitigasi SQL Injection
+Aplikasi menggunakan **Prisma ORM** pada seluruh operasi database (`Users` dan `Sharks`). Prisma mengeksekusi query menggunakan **parameterized queries (prepared statements)** sehingga input dari pengguna selalu diperlakukan sebagai nilai parameter, bukan potongan sintaks SQL, dan tidak ada penggunaan raw query yang menginterpolasi string secara langsung (`$queryRawUnsafe`). Selain itu, seluruh payload masuk divalidasi terlebih dahulu menggunakan DTO `class-validator` melalui global `ValidationPipe`.
+
+### 2. Mitigasi XSS (Cross-Site Scripting)
+- **Frontend (React)**: Seluruh data teks dari backend (nama pengguna, nama hiu, habitat, dll.) dirender melalui ekspresi JSX standar yang secara otomatis melakukan *HTML escaping* dan tidak pernah menggunakan `dangerouslySetInnerHTML`.
+- **Backend**: Validasi URL gambar menggunakan `@IsUrl({ protocols: ['http', 'https'], require_protocol: true })` untuk mencegah injeksi skema berbahaya seperti `javascript:`. Middleware `helmet()` juga menerapkan header `Content-Security-Policy` dan `X-Content-Type-Options: nosniff`.
+
+### 3. Mitigasi CSRF (Cross-Site Request Forgery)
+Aplikasi menerapkan autentikasi stateless menggunakan **JWT pada header `Authorization: Bearer <token>`**, bukan cookie sesi yang dikirim otomatis oleh browser. Karena browser tidak pernah melampirkan header kustom `Authorization` secara otomatis pada request lintas situs (*cross-site*), serangan CSRF tradisional tidak dapat memalsukan request terautentikasi. Kebijakan **CORS** di backend juga dibatasi hanya untuk origin frontend yang diizinkan (`FRONTEND_URL`, default `http://localhost:5173`).
 
 ## Struktur Project
 
@@ -37,12 +58,21 @@ shark-attack-react/
 ├── backend/
 │   ├── prisma/
 │   │   ├── migrations/
-│   │   │   └── 20261208133115_init/
-│   │   │       └── migration.sql
+│   │   │   ├── 20261208133115_init/
+│   │   │   └── 20261215133801_add_users/
 │   │   └── schema.prisma
 │   ├── scripts/
 │   │   └── db.mjs
 │   ├── src/
+│   │   ├── auth/
+│   │   │   ├── dto/
+│   │   │   │   ├── login.dto.ts
+│   │   │   │   └── register.dto.ts
+│   │   │   ├── guards/
+│   │   │   │   └── jwt-auth.guard.ts
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.module.ts
+│   │   │   └── auth.service.ts
 │   │   ├── prisma/
 │   │   │   ├── prisma.module.ts
 │   │   │   └── prisma.service.ts
@@ -58,6 +88,13 @@ shark-attack-react/
 ├── frontend/
 │   └── src/
 │       ├── components/
+│       │   ├── AuthPanel.jsx
+│       │   ├── Collection.jsx
+│       │   ├── Footer.jsx
+│       │   ├── Navbar.jsx
+│       │   ├── QuizCard.jsx
+│       │   └── SharkCard.jsx
+│       ├── api.js
 │       ├── App.jsx
 │       └── App.css
 ├── Docs/
@@ -67,30 +104,37 @@ shark-attack-react/
 
 ## API Endpoints
 
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/sharks` | Menampilkan semua hiu dari PostgreSQL |
-| GET | `/sharks/:id` | Menampilkan hiu berdasarkan ID |
-| POST | `/sharks` | Menambahkan hiu baru ke PostgreSQL |
-| PATCH | `/sharks/:id` | Mengubah data hiu |
-| DELETE | `/sharks/:id` | Menghapus data hiu |
-| GET | `/sharks/stats` | Statistik koleksi (`count`, ukuran min/max/rata-rata, jumlah per habitat) |
-| GET | `/sharks/filter` | Filter data hiu (`?habitat=...&isFavorite=...&minSize=...&search=...`) |
+| Method | Endpoint | Akses | Fungsi |
+|---|---|---|---|
+| POST | `/auth/register` | Publik (Rate Limit 5/mnt) | Registrasi akun baru dengan password hash `bcrypt` |
+| POST | `/auth/login` | Publik (Rate Limit 5/mnt) | Login & menerbitkan JWT `access_token` |
+| GET | `/auth/profile` | Privat (`Bearer <token>`) | Mengambil profil pengguna yang sedang login |
+| GET | `/sharks` | Privat (`Bearer <token>`) | Menampilkan semua hiu dari PostgreSQL |
+| GET | `/sharks/:id` | Privat (`Bearer <token>`) | Menampilkan hiu berdasarkan ID |
+| POST | `/sharks` | Privat (`Bearer <token>`) | Menambahkan hiu baru ke PostgreSQL |
+| PATCH | `/sharks/:id` | Privat (`Bearer <token>`) | Mengubah data hiu |
+| DELETE | `/sharks/:id` | Privat (`Bearer <token>`) | Menghapus data hiu |
+| GET | `/sharks/stats` | Privat (`Bearer <token>`) | Statistik koleksi (`count`, ukuran min/max/rata-rata, jumlah per habitat) |
+| GET | `/sharks/filter` | Privat (`Bearer <token>`) | Filter data hiu (`?habitat=...&isFavorite=...&minSize=...&search=...`) |
 
 ## Cara Menjalankan Project
 
 ### 1. Menyiapkan Database PostgreSQL & Prisma
 
-1. Salin `backend/.env.example` menjadi `backend/.env` dan sesuaikan kredensial PostgreSQL Anda:
+1. Salin `backend/.env.example` menjadi `backend/.env` dan sesuaikan nilainya:
    ```env
    DATABASE_URL="postgresql://postgres:PASSWORD_ANDA@127.0.0.1:5433/shark_attack?schema=public"
+   JWT_SECRET="ganti-dengan-secret-key-yang-panjang-dan-acak"
+   JWT_EXPIRES_IN="1h"
+   FRONTEND_URL="http://localhost:5173"
+   PORT=3000
    ```
-2. Install dependensi dan jalankan migrasi awal Prisma di folder `backend`:
+2. Install dependensi dan jalankan migrasi Prisma di folder `backend`:
    ```bash
    cd backend
    npm install
    npm run db:start
-   npx prisma migrate dev --name init
+   npx prisma migrate dev
    ```
 
 ### 2. Menjalankan Backend

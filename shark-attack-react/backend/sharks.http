@@ -1,6 +1,43 @@
-### CREATE SHARK
-POST http://localhost:3000/sharks
+@baseUrl = http://localhost:3000
+
+### 1. REGISTER USER (password di-hash dengan bcrypt di PostgreSQL)
+POST {{baseUrl}}/auth/register
 Content-Type: application/json
+
+{
+    "name": "Araa",
+    "email": "araa@sharkattack.test",
+    "password": "password123"
+}
+
+### 2. LOGIN USER (menerbitkan JWT access_token)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "araa@sharkattack.test",
+    "password": "password123"
+}
+
+### Simpan token dari response login di atas
+@token = {{login.response.body.access_token}}
+
+### 3. TEST PROTEKSI 401 — TANPA TOKEN (harus ditolak 401)
+GET {{baseUrl}}/sharks
+
+### 4. TEST PROTEKSI 401 — TOKEN TIDAK VALID (harus ditolak 401)
+GET {{baseUrl}}/sharks
+Authorization: Bearer token.tidak.valid
+
+### 5. AKSES PROFILE PRIVAT DENGAN JWT BEARER TOKEN (200 OK)
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{token}}
+
+### 6. CREATE SHARK (Endpoint Privat — Wajib Bearer Token)
+POST {{baseUrl}}/sharks
+Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
     "name": "Great White Shark",
@@ -12,9 +49,10 @@ Content-Type: application/json
     "isFavorite": true
 }
 
-### CREATE ANOTHER SHARK
-POST http://localhost:3000/sharks
+### 7. CREATE ANOTHER SHARK
+POST {{baseUrl}}/sharks
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
     "name": "Tiger Shark",
@@ -26,63 +64,41 @@ Content-Type: application/json
     "isFavorite": false
 }
 
-### GET ALL SHARKS
-GET http://localhost:3000/sharks
+### 8. GET ALL SHARKS
+GET {{baseUrl}}/sharks
+Authorization: Bearer {{token}}
 
-### GET SHARK STATS (Query lanjutan: count, aggregate, groupBy)
-GET http://localhost:3000/sharks/stats
+### 9. GET SHARK STATS (Query lanjutan: count, aggregate, groupBy)
+GET {{baseUrl}}/sharks/stats
+Authorization: Bearer {{token}}
 
-### FILTER SHARKS (Query lanjutan: where)
-GET http://localhost:3000/sharks/filter?habitat=ocean&isFavorite=true&minSize=400
+### 10. FILTER SHARKS (Query lanjutan: where)
+GET {{baseUrl}}/sharks/filter?habitat=ocean&isFavorite=true&minSize=400
+Authorization: Bearer {{token}}
 
-### SEARCH SHARKS
-GET http://localhost:3000/sharks/filter?search=white
+### 11. GET SHARK BY ID
+GET {{baseUrl}}/sharks/1
+Authorization: Bearer {{token}}
 
-### GET SHARK BY ID
-GET http://localhost:3000/sharks/1
-
-### UPDATE SHARK
-PATCH http://localhost:3000/sharks/1
+### 12. UPDATE SHARK
+PATCH {{baseUrl}}/sharks/1
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
     "size": 650,
     "isFavorite": false
 }
 
-### DELETE SHARK
-DELETE http://localhost:3000/sharks/2
+### 13. DELETE SHARK
+DELETE {{baseUrl}}/sharks/2
+Authorization: Bearer {{token}}
 
-### VERIFY DELETE
-GET http://localhost:3000/sharks
-
-### TEST NOT FOUND
-GET http://localhost:3000/sharks/999
-
-### TEST CONFLICT (kirim lagi data dengan nama yang sama)
-POST http://localhost:3000/sharks
+### 14. TEST LOGIN SALAH (401; kirim > 5 kali dalam 1 menit untuk uji Rate Limiting 429)
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-    "name": "Great White Shark",
-    "image": "https://example.com/great-white.jpg",
-    "size": 600,
-    "habitat": "Temperate ocean",
-    "food": "Fish and seals",
-    "uniqueFact": "Can detect tiny electrical signals",
-    "isFavorite": true
-}
-
-### TEST VALIDATION
-POST http://localhost:3000/sharks
-Content-Type: application/json
-
-{
-    "name": "A",
-    "image": "bukan-url",
-    "size": -5,
-    "habitat": "Ocean",
-    "food": "Fish",
-    "uniqueFact": "Hi",
-    "isFavorite": "yes"
+    "email": "araa@sharkattack.test",
+    "password": "password-salah"
 }
