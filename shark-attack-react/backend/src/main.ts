@@ -3,14 +3,14 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
-import { AppModule } from './app.module';
+import { AppModule } from './app.module.js';
 import {
   getAllowedOrigins,
   getHost,
   getPort,
   isProduction,
   validateProductionEnv,
-} from './config/env.config';
+} from './config/env.config.js';
 
 async function bootstrap() {
   validateProductionEnv();

@@ -5,7 +5,7 @@ import {
   getPort,
   normalizeOrigin,
   validateProductionEnv,
-} from './env.config';
+} from './env.config.js';
 
 describe('env.config', () => {
   const originalEnv = process.env;

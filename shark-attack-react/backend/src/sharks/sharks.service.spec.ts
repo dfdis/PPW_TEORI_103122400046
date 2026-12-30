@@ -1,7 +1,8 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { SharksService } from './sharks.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { SharksService } from './sharks.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const mockShark = {
   id: 1,

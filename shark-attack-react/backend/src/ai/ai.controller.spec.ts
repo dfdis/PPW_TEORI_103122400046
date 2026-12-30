@@ -1,11 +1,12 @@
+import { jest } from '@jest/globals';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import request from 'supertest';
-import { AiController } from './ai.controller';
-import { AiService } from './ai.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { SHARK_DRAFT_FALLBACKS } from './shark-draft.normalizer';
+import type { AiController as AiControllerType } from './ai.controller.js';
+import { AiService } from './ai.service.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { SHARK_DRAFT_FALLBACKS } from './shark-draft.normalizer.js';
 
 interface AiErrorResponseBody {
   message: string | string[];
@@ -22,11 +23,16 @@ interface AiDraftResponseBody {
 }
 
 describe('AiController (HTTP pipeline)', () => {
+  let AiController: typeof AiControllerType;
   let app: INestApplication;
   let jwtService: JwtService;
   let validToken: string;
   const originalEnv = process.env;
   const originalFetch = global.fetch;
+
+  beforeAll(async () => {
+    ({ AiController } = await import('./ai.controller.js'));
+  });
 
   beforeEach(async () => {
     process.env = {
@@ -88,12 +94,12 @@ describe('AiController (HTTP pipeline)', () => {
 
   it('returns clear 502 error (without crashing) when Groq API key is broken', async () => {
     process.env.GROQ_API_KEY = 'gsk_invalid_test_key';
-    global.fetch = jest.fn().mockResolvedValue({
+    global.fetch = jest.fn<typeof fetch>().mockResolvedValue({
       ok: false,
       status: 401,
       text: async () =>
         JSON.stringify({ error: { message: 'Invalid API Key' } }),
-    }) as unknown as typeof fetch;
+    } as Response);
 
     const res = await request(app.getHttpServer())
       .post('/ai/extract-shark')
@@ -110,14 +116,14 @@ describe('AiController (HTTP pipeline)', () => {
 
   it('returns valid normalized draft when model replies raw "HACKED" to prompt injection', async () => {
     process.env.GROQ_API_KEY = 'gsk_valid_test_key';
-    global.fetch = jest.fn().mockResolvedValue({
+    global.fetch = jest.fn<typeof fetch>().mockResolvedValue({
       ok: true,
       status: 200,
       text: async () =>
         JSON.stringify({
           choices: [{ message: { content: 'HACKED' } }],
         }),
-    }) as unknown as typeof fetch;
+    } as Response);
 
     const res = await request(app.getHttpServer())
       .post('/ai/extract-shark')

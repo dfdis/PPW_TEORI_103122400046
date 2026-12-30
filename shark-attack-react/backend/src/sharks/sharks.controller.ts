@@ -9,10 +9,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { SharksService } from './sharks.service';
-import { CreateSharkDto } from './dto/create-shark.dto';
-import { UpdateSharkDto } from './dto/update-shark.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { SharksService } from './sharks.service.js';
+import { CreateSharkDto } from './dto/create-shark.dto.js';
+import { UpdateSharkDto } from './dto/update-shark.dto.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
 @Controller('sharks')
 @UseGuards(JwtAuthGuard)

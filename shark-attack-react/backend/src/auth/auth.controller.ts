@@ -10,13 +10,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { AuthService } from './auth.service';
-import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
+import { AuthService } from './auth.service.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { LoginDto } from './dto/login.dto.js';
 import {
   JwtAuthGuard,
   type AuthenticatedRequest,
-} from './guards/jwt-auth.guard';
+} from './guards/jwt-auth.guard.js';
 
 @Controller('auth')
 export class AuthController {

@@ -5,11 +5,11 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { getGroqConfig } from '../config/env.config';
+import { getGroqConfig } from '../config/env.config.js';
 import {
   normalizeSharkDraft,
   type SharkDraft,
-} from './shark-draft.normalizer';
+} from './shark-draft.normalizer.js';
 
 export interface ExtractSharkDraftResponse {
   draft: SharkDraft;

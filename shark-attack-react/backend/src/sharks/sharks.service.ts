@@ -5,9 +5,9 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateSharkDto } from './dto/create-shark.dto';
-import { UpdateSharkDto } from './dto/update-shark.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateSharkDto } from './dto/create-shark.dto.js';
+import { UpdateSharkDto } from './dto/update-shark.dto.js';
 
 export interface FilterSharksParams {
   habitat?: string;

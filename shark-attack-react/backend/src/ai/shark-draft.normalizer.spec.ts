@@ -1,7 +1,7 @@
 import {
   normalizeSharkDraft,
   SHARK_DRAFT_FALLBACKS,
-} from './shark-draft.normalizer';
+} from './shark-draft.normalizer.js';
 
 describe('normalizeSharkDraft', () => {
   it('returns valid structured draft without warnings for clean JSON', () => {

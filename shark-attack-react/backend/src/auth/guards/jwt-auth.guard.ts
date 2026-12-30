@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
-import { getJwtSecret } from '../../config/env.config';
+import { getJwtSecret } from '../../config/env.config.js';
 
 export interface JwtPayload {
   sub: number;

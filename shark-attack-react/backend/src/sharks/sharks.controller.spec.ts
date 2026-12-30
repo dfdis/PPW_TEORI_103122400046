@@ -1,8 +1,9 @@
+import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
-import { SharksController } from './sharks.controller';
-import { SharksService } from './sharks.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { SharksController } from './sharks.controller.js';
+import { SharksService } from './sharks.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('SharksController', () => {
   let controller: SharksController;

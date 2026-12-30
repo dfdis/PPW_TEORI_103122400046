@@ -7,9 +7,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { AiService } from './ai.service';
-import { ExtractSharkDto } from './dto/extract-shark.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { AiService } from './ai.service.js';
+import { ExtractSharkDto } from './dto/extract-shark.dto.js';
 
 @Controller('ai')
 @UseGuards(JwtAuthGuard)

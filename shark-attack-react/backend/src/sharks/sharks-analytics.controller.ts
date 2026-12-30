@@ -1,6 +1,6 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { SharksService } from './sharks.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { SharksService } from './sharks.service.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
 @Controller('sharks')
 @UseGuards(JwtAuthGuard)
