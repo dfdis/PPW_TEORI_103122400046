@@ -9,6 +9,7 @@ import {
   clearStoredToken,
   createShark,
   deleteSharkById,
+  extractSharkDraft,
   fetchProfile,
   fetchSharkStats,
   filterSharks,
@@ -260,6 +261,24 @@ function App() {
     }
   }
 
+  async function handleExtractSharkDraft(note) {
+    try {
+      const result = await extractSharkDraft(note)
+      return { ok: true, data: result }
+    } catch (error) {
+      if (error.status === 401) {
+        handleUnauthorized()
+        return { ok: false, error: 'Sesi berakhir. Silakan login kembali.' }
+      }
+      return {
+        ok: false,
+        error:
+          error.message ||
+          'Gagal membuat draf dari AI. Silakan coba lagi nanti.',
+      }
+    }
+  }
+
   return (
     <div className="app">
       <Navbar user={user} onLogout={handleLogout} />
@@ -317,6 +336,7 @@ function App() {
           onAdd={addShark}
           onEdit={editShark}
           onDelete={deleteShark}
+          onExtractDraft={handleExtractSharkDraft}
         />
       </main>
 

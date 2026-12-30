@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { JwtService } from '@nestjs/jwt';
 import { SharksController } from './sharks.controller';
 import { SharksService } from './sharks.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,6 +13,7 @@ describe('SharksController', () => {
       providers: [
         SharksService,
         { provide: PrismaService, useValue: {} },
+        { provide: JwtService, useValue: { verifyAsync: jest.fn() } },
       ],
     }).compile();
 

@@ -1,6 +1,6 @@
 # Shark Attack 🦈
 
-Aplikasi web fullstack bertema kelautan untuk mengenal berbagai spesies hiu, mengikuti kuis mitos/fakta, serta mengelola koleksi hiu pribadi secara aman dan permanen. Project ini dikembangkan secara bertahap untuk memenuhi tugas mata kuliah **Pengembangan dan Pemrograman Web (PPW)** dari HTML, CSS, JavaScript, React, NestJS REST API, integrasi basis data **PostgreSQL + Prisma ORM**, hingga **JWT Authentication & Keamanan Dasar**.
+Aplikasi web fullstack bertema kelautan untuk mengenal berbagai spesies hiu, mengikuti kuis mitos/fakta, serta mengelola koleksi hiu pribadi secara aman dan permanen. Project ini dikembangkan secara bertahap untuk memenuhi tugas mata kuliah **Pengembangan dan Pemrograman Web (PPW)** dari HTML, CSS, JavaScript, React, NestJS REST API, integrasi basis data **PostgreSQL + Prisma ORM**, **JWT Authentication & Keamanan Dasar**, hingga **Integrasi AI Aman (Groq API + Human-in-the-Loop)**.
 
 ## Teknologi yang Digunakan
 
@@ -37,7 +37,15 @@ Aplikasi web fullstack bertema kelautan untuk mengenal berbagai spesies hiu, men
 - **Query Lanjutan Prisma (Privat)**:
   - Statistik koleksi (`count`, `aggregate` ukuran min/max/rata-rata, dan `groupBy` habitat).
   - Filter & pencarian (`where` berdasarkan `habitat`, `isFavorite`, `minSize`, dan `search`).
-- Validasi input menggunakan DTO (`ValidationPipe` dengan `whitelist: true` dan `forbidNonWhitelisted: true`) serta penanganan error HTTP (`400`, `401`, `404`, `409`, `429`).
+- **AI Shark Field-Note Extractor (Pekan 12 — Human-in-the-Loop)**:
+  - **Ekstraksi Catatan ke Draf (`POST /ai/extract-shark`)**: Mengubah catatan bebas pengguna tentang spesies hiu menjadi draf terstruktur (`name`, `habitat`, `size`, `food`, `uniqueFact`, `isFavorite`) melalui **Groq API** (`openai/gpt-oss-20b`).
+  - **Keamanan & Normalisasi**: `GROQ_API_KEY` disimpan hanya di `backend/.env`, endpoint dilindungi `JwtAuthGuard` & `@Throttle` (10 req/mnt), input divalidasi `ExtractSharkDto`, dan output mentah LLM divalidasi ulang oleh `normalizeSharkDraft()` dengan fallback aman terhadap halusinasi maupun *prompt injection*.
+  - **Human-in-the-Loop**: Hasil AI hanya mengisi form sebagai **draf sementara**; data tidak pernah disimpan otomatis ke database sebelum pengguna meninjau dan menekan tombol **Konfirmasi & Simpan ke Koleksi**.
+  - Laporan lengkap arsitektur, trust boundary, pengujian kegagalan, dan analisis OWASP Top 10 for LLM tersedia di [`Docs/LAPORAN-PEKAN-12.md`](./Docs/LAPORAN-PEKAN-12.md).
+- **Production Deployment & Hardening (Pekan 14 — Supabase + Render + Vercel)**:
+  - Validasi *environment variable* terpusat & *fail-fast* (`src/config/env.config.ts`), dukungan `DIRECT_URL` Prisma untuk *connection pooling* Supabase PostgreSQL, endpoint `GET /health`, `trust proxy`, serta konfigurasi `render.yaml` & `frontend/vercel.json`.
+  - Laporan audit konfigurasi, migrasi production, CORS lintas origin, dan panduan deployment lengkap tersedia di [`Docs/LAPORAN-PEKAN-14.md`](./Docs/LAPORAN-PEKAN-14.md).
+- Validasi input menggunakan DTO (`ValidationPipe` dengan `whitelist: true` dan `forbidNonWhitelisted: true`) serta penanganan error HTTP (`400`, `401`, `404`, `409`, `429`, `502`, `503`).
 
 ## Mitigasi Ancaman Keamanan Web
 
@@ -64,6 +72,13 @@ shark-attack-react/
 │   ├── scripts/
 │   │   └── db.mjs
 │   ├── src/
+│   │   ├── ai/
+│   │   │   ├── dto/
+│   │   │   │   └── extract-shark.dto.ts
+│   │   │   ├── ai.controller.ts
+│   │   │   ├── ai.module.ts
+│   │   │   ├── ai.service.ts
+│   │   │   └── shark-draft.normalizer.ts
 │   │   ├── auth/
 │   │   │   ├── dto/
 │   │   │   │   ├── login.dto.ts
@@ -116,6 +131,7 @@ shark-attack-react/
 | DELETE | `/sharks/:id` | Privat (`Bearer <token>`) | Menghapus data hiu |
 | GET | `/sharks/stats` | Privat (`Bearer <token>`) | Statistik koleksi (`count`, ukuran min/max/rata-rata, jumlah per habitat) |
 | GET | `/sharks/filter` | Privat (`Bearer <token>`) | Filter data hiu (`?habitat=...&isFavorite=...&minSize=...&search=...`) |
+| POST | `/ai/extract-shark` | Privat (`Bearer <token>`, 10/mnt) | Ekstraksi catatan bebas menjadi draf form hiu via Groq AI + `normalizeSharkDraft()` |
 
 ## Cara Menjalankan Project
 
@@ -128,6 +144,8 @@ shark-attack-react/
    JWT_EXPIRES_IN="1h"
    FRONTEND_URL="http://localhost:5173"
    PORT=3000
+   GROQ_API_KEY="gsk_ganti_dengan_groq_api_key_anda"
+   GROQ_MODEL="openai/gpt-oss-20b"
    ```
 2. Install dependensi dan jalankan migrasi Prisma di folder `backend`:
    ```bash

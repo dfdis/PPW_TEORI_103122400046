@@ -1,11 +1,25 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import {
+  getAllowedOrigins,
+  getHost,
+  getPort,
+  isProduction,
+  validateProductionEnv,
+} from './config/env.config';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  validateProductionEnv();
+
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  if (isProduction()) {
+    app.set('trust proxy', 1);
+  }
 
   app.use(helmet());
 
@@ -17,12 +31,7 @@ async function bootstrap() {
     }),
   );
 
-  const defaultOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
-  const envOrigins = (process.env.FRONTEND_URL ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
+  const allowedOrigins = getAllowedOrigins();
 
   app.enableCors({
     origin: allowedOrigins,
@@ -30,6 +39,6 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(getPort(), getHost());
 }
 void bootstrap();

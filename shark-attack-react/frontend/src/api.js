@@ -1,4 +1,7 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const RAW_API_URL = import.meta.env.VITE_API_URL?.trim() || ''
+const API_URL = (
+  RAW_API_URL || (import.meta.env.PROD ? '' : 'http://localhost:3000')
+).replace(/\/+$/, '')
 const TOKEN_KEY = 'shark_attack_jwt_token'
 
 export function getStoredToken() {
@@ -40,6 +43,14 @@ async function parseResponse(response) {
 }
 
 export async function apiRequest(path, options = {}) {
+  if (!API_URL) {
+    const error = new Error(
+      'Konfigurasi VITE_API_URL belum diatur pada environment production frontend.'
+    )
+    error.status = 0
+    throw error
+  }
+
   const token = getStoredToken()
   const headers = {
     ...(options.headers || {}),
@@ -126,5 +137,12 @@ export function updateShark(id, payload) {
 export function deleteSharkById(id) {
   return apiRequest(`/sharks/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export function extractSharkDraft(note) {
+  return apiRequest('/ai/extract-shark', {
+    method: 'POST',
+    body: JSON.stringify({ note }),
   })
 }

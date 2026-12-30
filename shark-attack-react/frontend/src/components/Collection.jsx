@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import AuthPanel from './AuthPanel'
 
+const SAMPLE_AI_NOTE =
+  'Kemarin aku menonton dokumenter Hammerhead Shark (Hiu Martil). Panjangnya bisa mencapai 400 cm, hidup di perairan pesisir tropis yang hangat, dan makan ikan pari serta cumi-cumi. Bentuk kepalanya yang seperti palu membuat penglihatannya hampir 360 derajat. Ini hiu favoritku!'
+
 function Collection({
   user,
   authLoading,
@@ -17,12 +20,20 @@ function Collection({
   onAdd,
   onEdit,
   onDelete,
+  onExtractDraft,
 }) {
   const [name, setName] = useState('')
   const [habitat, setHabitat] = useState('Ocean')
   const [size, setSize] = useState('500')
+  const [food, setFood] = useState('Fish')
+  const [uniqueFact, setUniqueFact] = useState('')
   const [isFavorite, setIsFavorite] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+
+  const [aiNote, setAiNote] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState('')
+  const [draftMeta, setDraftMeta] = useState(null)
 
   const [editingId, setEditingId] = useState(null)
   const [editName, setEditName] = useState('')
@@ -31,6 +42,52 @@ function Collection({
   const [editFavorite, setEditFavorite] = useState(false)
 
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
+
+  function resetCreateForm() {
+    setName('')
+    setHabitat('Ocean')
+    setSize('500')
+    setFood('Fish')
+    setUniqueFact('')
+    setIsFavorite(false)
+    setDraftMeta(null)
+  }
+
+  async function handleGenerateDraft(event) {
+    event.preventDefault()
+
+    const trimmedNote = aiNote.trim()
+    if (trimmedNote.length < 10) {
+      setAiError(
+        'Masukkan minimal 10 karakter catatan tentang hiu sebelum meminta draf AI.'
+      )
+      return
+    }
+
+    if (aiLoading || !onExtractDraft) return
+
+    setAiLoading(true)
+    setAiError('')
+
+    try {
+      const result = await onExtractDraft(trimmedNote)
+      if (!result.ok) {
+        setAiError(result.error)
+        return
+      }
+
+      const { draft, meta } = result.data
+      setName(draft.name)
+      setHabitat(draft.habitat)
+      setSize(String(draft.size))
+      setFood(draft.food)
+      setUniqueFact(draft.uniqueFact)
+      setIsFavorite(Boolean(draft.isFavorite))
+      setDraftMeta(meta)
+    } finally {
+      setAiLoading(false)
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -43,14 +100,18 @@ function Collection({
         name: name.trim(),
         habitat: habitat.trim() || 'Ocean',
         size: Number(size) > 0 ? Number(size) : 500,
+        food: food.trim() || 'Fish',
+        uniqueFact:
+          uniqueFact.trim().length >= 5
+            ? uniqueFact.trim()
+            : 'A fascinating ocean predator.',
         isFavorite,
       })
 
       if (ok) {
-        setName('')
-        setHabitat('Ocean')
-        setSize('500')
-        setIsFavorite(false)
+        resetCreateForm()
+        setAiNote('')
+        setAiError('')
       }
     } finally {
       setSubmitting(false)
@@ -145,7 +206,104 @@ function Collection({
             </div>
           )}
 
-          <form className="collection-form" onSubmit={handleSubmit}>
+          <div className="ai-assistant-card">
+            <div className="ai-assistant-header">
+              <span className="ai-badge">
+                AI DRAFT ASSISTANT • HUMAN-IN-THE-LOOP
+              </span>
+              <span className="ai-char-count">{aiNote.length}/1000</span>
+            </div>
+            <h3>Ekstrak Catatan Hiu Jadi Draf Form</h3>
+            <p className="ai-subtitle">
+              Tulis deskripsi atau catatan bebas tentang spesies hiu. AI akan
+              mengubahnya menjadi <strong>draf terstruktur</strong> di form
+              bawah — data <strong>tidak</strong> disimpan otomatis ke database
+              sebelum kamu memeriksa dan menekan tombol konfirmasi.
+            </p>
+
+            <form className="ai-form" onSubmit={handleGenerateDraft}>
+              <textarea
+                className="ai-textarea"
+                rows={3}
+                maxLength={1000}
+                placeholder="Contoh: Hiu Martil hidup di perairan tropis hangat, panjang 400 cm, makan ikan pari dan cumi-cumi..."
+                value={aiNote}
+                onChange={(event) => {
+                  setAiNote(event.target.value)
+                  if (aiError) setAiError('')
+                }}
+              />
+
+              <div className="ai-actions">
+                <button
+                  type="submit"
+                  className="ai-generate-btn"
+                  disabled={aiLoading}
+                >
+                  {aiLoading
+                    ? 'Memproses dengan AI...'
+                    : 'Buat Draf dengan AI'}
+                </button>
+                <button
+                  type="button"
+                  className="ai-sample-btn"
+                  disabled={aiLoading}
+                  onClick={() => {
+                    setAiNote(SAMPLE_AI_NOTE)
+                    setAiError('')
+                  }}
+                >
+                  Isi Contoh Catatan
+                </button>
+              </div>
+            </form>
+
+            {aiError && (
+              <div className="feedback-banner error" role="alert">
+                <strong>AI Error:</strong> {aiError}
+              </div>
+            )}
+          </div>
+
+          {draftMeta && (
+            <div className="ai-draft-banner">
+              <div className="ai-draft-banner-top">
+                <div>
+                  <strong>
+                    Draf AI Siap Ditinjau (Belum Tersimpan ke Database)
+                  </strong>
+                  <p>
+                    Provider: {draftMeta.provider} ({draftMeta.model}). Periksa
+                    atau edit field di bawah, lalu klik{' '}
+                    <strong>Konfirmasi &amp; Simpan ke Koleksi</strong>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="ai-discard-btn"
+                  onClick={resetCreateForm}
+                >
+                  Batal Draf
+                </button>
+              </div>
+
+              {draftMeta.warnings?.length > 0 && (
+                <div className="ai-warnings-box">
+                  <strong>Catatan Normalisasi / Fallback:</strong>
+                  <ul className="ai-warnings-list">
+                    {draftMeta.warnings.map((warning, index) => (
+                      <li key={index}>{warning}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          <form
+            className={`collection-form ${draftMeta ? 'has-ai-draft' : ''}`}
+            onSubmit={handleSubmit}
+          >
             <input
               type="text"
               placeholder="Nama spesies hiu..."
@@ -172,6 +330,22 @@ function Collection({
               required
             />
 
+            <input
+              type="text"
+              placeholder="Makanan (contoh: Fish and squid)"
+              value={food}
+              onChange={(event) => setFood(event.target.value)}
+              required
+            />
+
+            <input
+              type="text"
+              className="collection-form-wide"
+              placeholder="Fakta unik (minimal 5 karakter)"
+              value={uniqueFact}
+              onChange={(event) => setUniqueFact(event.target.value)}
+            />
+
             <label className="favorite-toggle">
               <input
                 type="checkbox"
@@ -181,8 +355,16 @@ function Collection({
               <span>Favorit</span>
             </label>
 
-            <button type="submit" disabled={submitting}>
-              {submitting ? 'Menyimpan...' : 'Tambah'}
+            <button
+              type="submit"
+              className={draftMeta ? 'confirm-draft-btn' : ''}
+              disabled={submitting}
+            >
+              {submitting
+                ? 'Menyimpan...'
+                : draftMeta
+                  ? 'Konfirmasi & Simpan ke Koleksi'
+                  : 'Tambah'}
             </button>
           </form>
 
@@ -275,6 +457,16 @@ function Collection({
                       <p>
                         Habitat: {shark.habitat} • Ukuran: {shark.size} cm
                       </p>
+                      {shark.food && (
+                        <p className="collection-item-meta">
+                          Makanan: {shark.food}
+                        </p>
+                      )}
+                      {shark.uniqueFact && (
+                        <p className="collection-item-meta">
+                          Fakta: {shark.uniqueFact}
+                        </p>
+                      )}
 
                       {confirmDeleteId === shark.id ? (
                         <div className="delete-confirm-bar">
