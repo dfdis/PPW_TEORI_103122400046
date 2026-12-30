@@ -10,17 +10,17 @@ Dokumen ini merupakan laporan deployment proyek **Shark Attack** (Backend NestJS
 
 | Komponen | Layanan Hosting | Direktori / Konfigurasi | Peran |
 |---|---|---|---|
-| **Frontend** | **Vercel** | `shark-attack-react/frontend` (`vercel.json`) | Menyajikan aplikasi SPA React + Vite via HTTPS CDN publik |
-| **Backend API** | **Render (Web Service)** | `shark-attack-react/backend` (`render.yaml`) | Menjalankan NestJS REST API (Auth JWT, CRUD Sharks, Analytics, AI Proxy) |
+| **Frontend** | **Vercel (Project 1 — Vite)** | `shark-attack-react/frontend` (`vercel.json`) | Menyajikan aplikasi SPA React + Vite via HTTPS CDN publik |
+| **Backend API** | **Vercel (Project 2 — NestJS)** | `shark-attack-react/backend` (`src/main.ts`, `build:vercel`) | Menjalankan NestJS REST API (Auth JWT, CRUD Sharks, Analytics, AI Proxy) pada origin terpisah |
 | **Basis Data** | **Supabase PostgreSQL** | `prisma/schema.prisma` (`DATABASE_URL` + `DIRECT_URL`) | Managed PostgreSQL dengan SSL/TLS & connection pooling (Supavisor) |
 | **Provider AI** | **Groq Cloud API** | `POST /ai/extract-shark` (`AiService`) | Ekstraksi catatan lapangan hiu menjadi draf terstruktur (`openai/gpt-oss-20b`) |
 
 ```mermaid
 flowchart LR
-    USER["Pengguna (Browser)"] -- "HTTPS" --> VERCEL["Frontend (Vercel)\nhttps://<frontend>.vercel.app"]
-    VERCEL -- "HTTPS Cross-Origin + CORS\nAuthorization: Bearer JWT" --> RENDER["Backend NestJS (Render)\nhttps://<backend>.onrender.com"]
-    RENDER -- "DATABASE_URL (Pooled 6543)\nDIRECT_URL (Migrate 5432)" --> SUPABASE[("Supabase PostgreSQL\nManaged DB + SSL")]
-    RENDER -- "HTTPS + GROQ_API_KEY\n(Server-to-Server Only)" --> GROQ["Groq API\n(openai/gpt-oss-20b)"]
+    USER["Pengguna (Browser)"] -- "HTTPS" --> VERCEL_FE["Frontend (Vercel)\nhttps://<frontend>.vercel.app"]
+    VERCEL_FE -- "HTTPS Cross-Origin + CORS\nAuthorization: Bearer JWT" --> VERCEL_BE["Backend NestJS (Vercel)\nhttps://<backend>.vercel.app"]
+    VERCEL_BE -- "DATABASE_URL (Pooled 6543)\nDIRECT_URL (Migrate 5432)" --> SUPABASE[("Supabase PostgreSQL\nManaged DB + SSL")]
+    VERCEL_BE -- "HTTPS + GROQ_API_KEY\n(Server-to-Server Only)" --> GROQ["Groq API\n(openai/gpt-oss-20b)"]
 ```
 
 ### 1.2 URL Aktif & Bukti Aplikasi Production
@@ -28,10 +28,10 @@ flowchart LR
 > [!NOTE]
 > Ganti placeholder URL di bawah ini setelah Anda menyelesaikan langkah deployment pada **Lampiran Panduan Deploy** di bagian akhir dokumen ini, lalu simpan tangkapan layar ke folder `Docs/screenshots/`.
 
-- **URL Frontend (Vercel)**: `https://<nama-project-vercel>.vercel.app`
-- **URL Backend (Render)**: `https://<nama-service-render>.onrender.com`
-- **Endpoint Health Check**: `https://<nama-service-render>.onrender.com/health`
-- **Repositori Publik**: `https://github.com/dfdis/myWeb`
+- **URL Frontend (Vercel)**: `https://<nama-frontend>.vercel.app`
+- **URL Backend (Vercel)**: `https://<nama-backend>.vercel.app`
+- **Endpoint Health Check**: `https://<nama-backend>.vercel.app/health`
+- **Repositori Publik**: `https://github.com/dfdis/PPW_TEORI_103122400046`
 
 **Daftar Tangkapan Layar Bukti Production:**
 1. `Docs/screenshots/11-production-frontend-app.png` — Aplikasi Shark Attack berjalan di domain publik Vercel (termasuk login JWT dan koleksi hiu dari Supabase PostgreSQL).
@@ -349,7 +349,13 @@ Saat membuka aplikasi di domain Vercel dan mengakses halaman *My Shark Collectio
 
 ### 5.1 Kendala Nyata yang Ditemui Saat Persiapan & Deployment
 
-#### Kendala 1: Hook `prestart` Bergantung pada Binary PostgreSQL Windows Lokal
+#### Kendala 1: Kebijakan Verifikasi Kartu Kredit di Render Meski Memilih Instance `Free`
+- **Gejala / Temuan**: Saat mencoba men-deploy backend NestJS ke Render dengan pilihan **Instance Type: Free**, dashboard Render tetap memunculkan dialog **Add Card** (otorisasi sementara $1 melalui Stripe) sehingga deployment terblokir bagi pengguna tanpa kartu kredit.
+- **Cara Diagnosis**: Memverifikasi ulang pilihan instance pada form Render Web Service (memastikan sudah memilih `Free`, bukan `Starter`) dan menyimpulkan bahwa kebijakan verifikasi pembayaran platform berlaku pada akun baru tersebut.
+- **Kategori Akar Penyebab**: **Karakteristik Platform** (kebijakan billing/verifikasi anti-abuse layanan hosting).
+- **Solusi**: Memindahkan target deployment backend NestJS ke **Vercel** sebagai project terpisah (memanfaatkan dukungan native NestJS di Vercel tanpa kartu kredit), menambahkan `binaryTargets = ["native", "rhel-openssl-3.0.x"]` pada `prisma/schema.prisma` untuk kompatibilitas runtime Linux serverless Vercel, serta script `build:vercel` (`prisma generate && prisma migrate deploy && nest build`). Karena frontend dan backend dideploy sebagai dua project berbeda (`<frontend>.vercel.app` dan `<backend>.vercel.app`), keduanya tetap berada pada origin yang berbeda sehingga pengujian CORS lintas origin tetap sepenuhnya valid.
+
+#### Kendala 2: Hook `prestart` Bergantung pada Binary PostgreSQL Windows Lokal
 - **Gejala / Temuan**: Pada `backend/package.json`, terdapat script `"prestart": "node scripts/db.mjs start"` yang mengeksekusi `D:\Program Files\PostgreSQL\19\bin\pg_ctl.exe` ke `127.0.0.1:5433`. Saat disiapkan untuk dijalankan pada kontainer Linux di Render, perintah startup yang memicu `prestart` akan langsung gagal karena path Windows tidak ada di Linux dan database production bukan PostgreSQL lokal.
 - **Cara Diagnosis**: Melakukan audit pada seluruh lifecycle script di `package.json` dan menelusuri isi `scripts/db.mjs` sebelum build production.
 - **Kategori Akar Penyebab**: **Build & Karakteristik Platform** (ketergantungan OS Windows dan proses database lokal terbawa ke konfigurasi start aplikasi).

@@ -39,6 +39,10 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  await app.listen(getPort(), getHost());
+  if (process.env.VERCEL) {
+    await app.listen(getPort());
+  } else {
+    await app.listen(getPort(), getHost());
+  }
 }
 void bootstrap();
