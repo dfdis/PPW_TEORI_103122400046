@@ -6,7 +6,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { RateLimit } from '../common/rate-limit.guard.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { AiService } from './ai.service.js';
 import { ExtractSharkDto } from './dto/extract-shark.dto.js';
@@ -18,7 +18,7 @@ export class AiController {
 
   @Post('extract-shark')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RateLimit({ limit: 10, ttl: 60000 })
   extractShark(@Body() extractSharkDto: ExtractSharkDto) {
     return this.aiService.extractSharkDraft(extractSharkDto.note);
   }
